@@ -45,7 +45,7 @@ The server also writes the same JSON to `data/output.json` on every change, so v
 
 ### Columns in `output.json`
 
-The output is a fixed-length array, one row per leaderboard slot (10 by default), so empty slots clear in vMix. The first five columns match the spreadsheet's `OUTPUT` sheet, so existing bindings keep working.
+The output is a fixed-length array (the larger of leaderboard rows and feed attempts; 10 by default), so empty slots clear in vMix. The first five columns match the spreadsheet's `OUTPUT` sheet, so existing bindings keep working.
 
 | Column | Rows | Meaning |
 |---|---|---|
@@ -53,8 +53,8 @@ The output is a fixed-length array, one row per leaderboard slot (10 by default)
 | `LB_NAME` | 1…N | Player name in that slot |
 | `LB_TIME` | 1…N | That player's best time, or `DNF` |
 | `C_NAME` | 1 | Current player |
-| `C_TIME` | 1…5 | Current player's best attempts, fastest first (then DNFs) |
-| `C_ATTEMPT` | 1…5 | Which attempt number each of those was |
+| `C_TIME` | 1…N | Current player's best attempts, fastest first (then DNFs). N is set in **Settings → Attempts in vMix feed** (default 5; 0 = every attempt) |
+| `C_ATTEMPT` | 1…N | Which attempt number each of those was |
 | `C_ATTEMPTS`, `C_LAST` | 1 | How many attempts they've had, and their most recent time |
 | `C_BEST`, `C_POS` | 1 | Current player's best time and live position |
 | `C_CLOCK`, `C_RUNNING` | 1 | Stopwatch text and `TRUE`/`FALSE` (updated at the vMix refresh rate) |

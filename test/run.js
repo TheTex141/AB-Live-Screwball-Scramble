@@ -37,4 +37,15 @@ assert.strictEqual(uo[0].LB_TIME, '0:12.00');
 assert.strictEqual(S.sanitizeState(JSON.parse(JSON.stringify(u))).players[0].times.length, 10);
 // old saves (attempts per player = 3) switch to showing best 5
 assert.strictEqual(S.sanitizeState({ settings: { attempts: 3 }, players: [] }).settings.attempts, 5);
+
+// feed attempt count is separate from what the page shows
+u.settings.feedAttempts = 7;
+const f7 = S.buildOutput(u, Date.now());
+assert.deepStrictEqual(f7.slice(0, 8).map((r) => r.C_TIME), ['0:12.00', '0:14.00', '0:15.00', '0:18.00', '0:20.00', '0:25.00', '0:30.00', '']);
+u.settings.feedAttempts = 0; u.settings.lbRows = 3;
+const fa = S.buildOutput(u, Date.now());
+assert.strictEqual(fa.length, 9);
+assert.strictEqual(fa[8].C_TIME, 'DNF');
+u.settings.feedAttempts = 2;
+assert.strictEqual(S.buildOutput(u, Date.now())[2].C_TIME, '');
 console.log('All tests passed');

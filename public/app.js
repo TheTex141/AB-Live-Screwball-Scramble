@@ -216,7 +216,7 @@
 
   function renderSettings() {
     const st = state.settings;
-    for (const k of ['title', 'attempts', 'lbRows', 'lbShow', 'format', 'decimals']) {
+    for (const k of ['title', 'attempts', 'feedAttempts', 'lbRows', 'lbShow', 'format', 'decimals']) {
       const el = $('#set-' + k); if (el && document.activeElement !== el) el.value = st[k];
     }
   }
@@ -314,10 +314,10 @@
     if (tableDirty && !(document.activeElement && document.activeElement.closest('#players-body'))) renderTable();
   }, 0));
 
-  for (const k of ['title', 'attempts', 'lbRows', 'lbShow', 'format', 'decimals']) {
+  for (const k of ['title', 'attempts', 'feedAttempts', 'lbRows', 'lbShow', 'format', 'decimals']) {
     $('#set-' + k).addEventListener('input', (e) => {
       const v = e.target.value;
-      state.settings[k] = ['attempts', 'lbRows', 'decimals'].includes(k) ? parseInt(v, 10) || state.settings[k] : v;
+      state.settings[k] = ['attempts', 'feedAttempts', 'lbRows', 'decimals'].includes(k) ? (Number.isFinite(parseInt(v, 10)) ? parseInt(v, 10) : state.settings[k]) : v;
       state = S.sanitizeState(state); commit(); renderTable();
     });
   }

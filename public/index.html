@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="assets/app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=JetBrains+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/brand.css?v=6">
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="assets/brand.css?v=7">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 <header>
@@ -89,7 +89,7 @@
         <ol class="steps">
           <li>Settings → <b>Data Sources</b> → <b>Add</b> → <b>JSON</b>. <span>Paste the <code>output.json</code> URL above.<span class="local-only"> Use the LAN address if vMix runs on another PC.</span><span class="hosted-only"> vMix needs internet access to reach it.</span></span></li>
           <li>Set <b>Data Path</b> to <code>$</code> (the root array) and the refresh to <b>1 second</b>. <span>Or tick “Auto Refresh” for the shortest interval your vMix allows.</span></li>
-          <li>Open your GT title → <b>Data Source</b>, bind each text field to a column. <span>Leaderboard slot N = row N. Current player name / clock / best = row 1. Best attempts 1–5 = <code>C_TIME</code> rows 1–5.</span></li>
+          <li>Open your GT title → <b>Data Source</b>, bind each text field to a column. <span>Leaderboard slot N = row N. Current player name / clock / best = row 1. Best attempt N = <code>C_TIME</code> row N (how many is set in Settings).</span></li>
           <li class="local-only">Prefer a file? <span>The same JSON is also written to <code>data/output.json</code> next to the server on every change.</span></li>
         </ol>
       </div>
@@ -100,8 +100,8 @@
           <tr><td><code>LB_NAME</code></td><td>Leaderboard name for that slot</td></tr>
           <tr><td><code>LB_TIME</code></td><td>Best time for that slot (or DNF)</td></tr>
           <tr><td><code>C_NAME</code></td><td>Current player (row 1)</td></tr>
-          <tr><td><code>C_TIME</code></td><td>Current player's best attempts, fastest first (rows 1–5)</td></tr>
-          <tr><td><code>C_ATTEMPT</code></td><td>Which attempt number each of those was (rows 1–5)</td></tr>
+          <tr><td><code>C_TIME</code></td><td>Current player's best attempts, fastest first — one per row, as many as <b>Settings → Attempts in vMix feed</b></td></tr>
+          <tr><td><code>C_ATTEMPT</code></td><td>Which attempt number each of those was</td></tr>
           <tr><td><code>C_ATTEMPTS</code> · <code>C_LAST</code></td><td>How many attempts they've had, and their most recent time (row 1)</td></tr>
           <tr><td><code>C_BEST</code> · <code>C_POS</code></td><td>Current player's best time and live position (row 1)</td></tr>
           <tr><td><code>C_CLOCK</code> · <code>C_RUNNING</code></td><td>Stopwatch text and TRUE/FALSE (row 1) — updates at your vMix refresh rate</td></tr>
@@ -118,6 +118,7 @@
         <div class="grid">
           <label class="f">Event title<input id="set-title" type="text"></label>
           <label class="f">Best attempts shown<select id="set-attempts"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label class="f">Attempts in vMix feed<input id="set-feedAttempts" type="number" min="0" max="500" step="1"><span class="hint">Best first. 0 = every attempt.</span></label>
           <label class="f">Leaderboard rows<input id="set-lbRows" type="number" min="1" max="50"></label>
           <label class="f">Leaderboard shows<select id="set-lbShow"><option value="results">Players with a result</option><option value="all">Everyone (like the spreadsheet)</option></select></label>
           <label class="f">Time format<select id="set-format"><option value="mss">M:SS.cc</option><option value="ss">Seconds only (SS.cc)</option></select></label>
@@ -143,8 +144,8 @@
   </aside>
 </div>
 <div id="toast"></div>
-<script src="config.js?v=6"></script>
-<script src="scramble.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="scramble.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

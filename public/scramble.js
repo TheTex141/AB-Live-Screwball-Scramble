@@ -20,7 +20,7 @@
     for (let i = 1; i <= 10; i++) players.push({ id: uid(), name: `Player ${i}`, times: [], done: false });
     return {
       rev: 0,
-      settings: { v: 2, title: 'Screwball Scramble', attempts: 5, decimals: 2, format: 'mss', lbRows: 10, lbShow: 'results' },
+      settings: { v: 2, title: 'Screwball Scramble', attempts: 5, feedAttempts: 5, decimals: 2, format: 'mss', lbRows: 10, lbShow: 'results' },
       players,
       currentId: null,
       timer: { running: false, startedAt: 0, elapsed: 0 },
@@ -45,6 +45,8 @@
       title: typeof st.title === 'string' ? st.title.slice(0, 80) : d.settings.title,
       // 'attempts' = how many of each player's best attempts are shown (older saves meant attempts per player → show 5)
       attempts: (st.v || 1) < 2 ? MAX_SHOWN : clampInt(st.attempts, 1, MAX_SHOWN, d.settings.attempts),
+      // how many attempts go into the vMix feed (0 = all of them)
+      feedAttempts: clampInt(st.feedAttempts, 0, MAX_ATTEMPTS, d.settings.feedAttempts),
       decimals: clampInt(st.decimals, 0, 3, d.settings.decimals),
       format: st.format === 'ss' ? 'ss' : 'mss',
       lbRows: clampInt(st.lbRows, 1, 50, d.settings.lbRows),
@@ -163,8 +165,9 @@
     const nxt = nextPlayer(state);
     const curRank = cur ? rank.find((r) => r.p.id === cur.id) : null;
     const clock = formatTime(clockMs(state, now) / 1000, settings);
-    const top = cur ? topAttempts(cur, settings.attempts) : [];
-    const n = Math.max(settings.lbRows, settings.attempts);
+    const top = cur ? topAttempts(cur, settings.feedAttempts || 0) : [];
+    // fixed row count so empty slots clear in vMix; with "all" it grows to fit the current player's attempts
+    const n = Math.max(settings.lbRows, settings.feedAttempts || top.length);
     const rows = [];
     for (let i = 0; i < n; i++) {
       const r = i < settings.lbRows ? rank[i] : null;
@@ -208,7 +211,7 @@
       clock: { running: state.timer.running, ms: clockMs(state, now), text: formatTime(clockMs(state, now) / 1000, settings) },
       current: cur ? {
         name: cur.name,
-        top: topAttempts(cur, settings.attempts).map((a) => ({ attempt: a.i + 1, time: formatTime(a.t, settings) })),
+        top: topAttempts(cur, settings.feedAttempts || 0).map((a) => ({ attempt: a.i + 1, time: formatTime(a.t, settings) })),
         attempts: attemptCount(cur),
         last: formatTime(lastAttempt(cur), settings),
         best: formatTime(bestOf(cur), settings),
