@@ -45,13 +45,13 @@ The server also writes the same JSON to `data/output.json` on every change, so v
 
 ### Columns in `output.json`
 
-The output is a fixed-length array (the larger of leaderboard rows and feed attempts; 10 by default), so empty slots clear in vMix. The first five columns match the spreadsheet's `OUTPUT` sheet, so existing bindings keep working.
+The output is a fixed-length array (the larger of leaderboard rows and feed attempts; 10 by default), so empty slots clear in vMix. The leaderboard columns come first, in the order position, time, name. vMix binds by column name, so the order doesn't break existing bindings.
 
 | Column | Rows | Meaning |
 |---|---|---|
 | `LB_POS` | 1…N | Position (`1st`, `2nd`…). Tied times share a position. DNF shows `-` |
-| `LB_NAME` | 1…N | Player name in that slot |
 | `LB_TIME` | 1…N | That player's best time, or `DNF` |
+| `LB_NAME` | 1…N | Player name in that slot |
 | `C_NAME` | 1 | Current player |
 | `C_TIME` | 1…N | Current player's best attempts, fastest first (then DNFs). N is set in **Settings → Attempts in vMix feed** (default 5; 0 = every attempt) |
 | `C_ATTEMPT` | 1…N | Which attempt number each of those was |

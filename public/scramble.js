@@ -172,9 +172,10 @@
     for (let i = 0; i < n; i++) {
       const r = i < settings.lbRows ? rank[i] : null;
       const row = {
+        // leaderboard columns first, in this order: position, time, name
         LB_POS: r && r.rank ? ordinal(r.rank) : r ? '-' : '',
-        LB_NAME: r ? r.p.name : '',
         LB_TIME: r ? formatTime(r.best, settings) : '',
+        LB_NAME: r ? r.p.name : '',
         C_NAME: i === 0 && cur ? cur.name : '',
         C_TIME: top[i] ? formatTime(top[i].t, settings) : '',
         C_ATTEMPT: top[i] ? String(top[i].i + 1) : '',
@@ -219,7 +220,7 @@
       } : null,
       next: nxt ? { name: nxt.name } : null,
       leaderboard: rank.slice(0, settings.lbRows).map((r) => ({
-        position: r.rank ? ordinal(r.rank) : '-', rank: r.rank, name: r.p.name, time: formatTime(r.best, settings), seconds: typeof r.best === 'number' ? r.best : null,
+        position: r.rank ? ordinal(r.rank) : '-', time: formatTime(r.best, settings), name: r.p.name, rank: r.rank, seconds: typeof r.best === 'number' ? r.best : null,
       })),
     };
   }
