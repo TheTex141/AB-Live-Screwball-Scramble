@@ -1,5 +1,5 @@
 name: Deploy site
-# Publishes the public/ folder to GitHub Pages (scramble.blkmktprod.com) on every push to main.
+# Publishes the public/ folder to GitHub Pages (scramble.thetex.uk) on every push to main.
 on:
   push:
     branches: [main]

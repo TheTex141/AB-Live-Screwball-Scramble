@@ -12,7 +12,7 @@
   const now = () => Date.now() + offset;
 
   // ---------------------------------------------------------------- sync backends
-  // Hosted (scramble.blkmktprod.com): Firebase Realtime Database over its REST API — vMix reads
+  // Hosted (scramble.thetex.uk): Firebase Realtime Database over its REST API — vMix reads
   //   <databaseURL>/scramble/output.json. Local (node server.js): the bundled server's API.
   const CFG = window.SCRAMBLE_CONFIG || {};
   const DB = (CFG.databaseURL || '').replace(/\/+$/, '');
