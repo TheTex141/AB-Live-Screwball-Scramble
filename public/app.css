@@ -141,3 +141,4 @@ ol.steps li span { color: var(--dim); display: block; }
   aside { border-left: 0; border-top: 1px solid var(--line); flex: none; }
   .status { display: none; }
 }
+[hidden] { display: none !important; }

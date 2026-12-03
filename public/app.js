@@ -11,31 +11,72 @@
   let tableDirty = false;    // a remote update arrived while the operator was typing in the table
   const now = () => Date.now() + offset;
 
-  // ---------------------------------------------------------------- server sync
+  // ---------------------------------------------------------------- sync backends
+  // Hosted (scramble.blkmktprod.com): Firebase Realtime Database over its REST API — vMix reads
+  //   <databaseURL>/scramble/output.json. Local (node server.js): the bundled server's API.
+  const CFG = window.SCRAMBLE_CONFIG || {};
+  const DB = (CFG.databaseURL || '').replace(/\/+$/, '');
+  const PATHKEY = (CFG.path || 'scramble').replace(/[^a-zA-Z0-9_-]/g, '');
+  const HOSTED = !!DB;
+  const feedUrl = (name) => HOSTED ? `${DB}/${PATHKEY}/${name}.json` : new URL(name + '.json', location.href).href;
+
   let pushTimer = null;
   function commit(immediate) {
     renderAll(true);
     clearTimeout(pushTimer);
     pushTimer = setTimeout(push, immediate ? 0 : 250);
   }
-  async function push() {
-    pushTimer = null;
+  // Writes go out one at a time, in order, so a late clock tick can never overwrite a newer save.
+  let chain = Promise.resolve();
+  const enqueue = (fn) => (chain = chain.then(fn, fn));
+  function push() { pushTimer = null; return enqueue(pushNow); }
+  async function pushNow() {
     try {
-      const r = await fetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
-      const j = await r.json();
-      if (j.ok) state.rev = j.rev;
-    } catch { toast('Could not reach the server'); }
+      if (HOSTED) {
+        state.rev = (state.rev || 0) + 1;
+        const t = Date.now();
+        const r = await fetch(`${DB}/${PATHKEY}.json`, { method: 'PUT', body: JSON.stringify({ state, output: S.buildOutput(state, t), data: S.buildFull(state, t) }) });
+        if (!r.ok) throw new Error(r.status);
+      } else {
+        const r = await fetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
+        const j = await r.json();
+        if (j.ok) state.rev = j.rev;
+      }
+    } catch { toast('Could not save — check the connection'); }
+  }
+  // While the stopwatch runs, keep the clock fields in the hosted feed ticking (state itself is untouched).
+  function pushClock() { if (HOSTED && state.timer.running && !pushTimer) enqueue(pushClockNow); }
+  async function pushClockNow() {
+    if (!state.timer.running || pushTimer) return;
+    const t = Date.now();
+    try { await fetch(`${DB}/${PATHKEY}.json`, { method: 'PATCH', body: JSON.stringify({ output: S.buildOutput(state, t), data: S.buildFull(state, t) }) }); } catch { /* next tick */ }
+  }
+  function applyRemote(remote) {
+    if (!remote) return;
+    if (pushTimer && (remote.rev || 0) <= state.rev) return; // our own pending edit is newer
+    state = S.sanitizeState(remote);
+    renderAll(false);
   }
   function connect() {
+    if (HOSTED) {
+      const es = new EventSource(`${DB}/${PATHKEY}/state.json`);
+      es.onopen = () => { connected = true; renderStatus(); };
+      es.onerror = () => { connected = false; renderStatus(); };
+      es.addEventListener('put', (ev) => {
+        const { path, data } = JSON.parse(ev.data);
+        if (path === '/') { if (data) applyRemote(data); else push(); } // empty database → seed it
+      });
+      es.addEventListener('patch', () => { es.close(); setTimeout(connect, 100); });
+      es.addEventListener('cancel', () => { connected = false; renderStatus(); toast('Database refused access — check the rules'); });
+      return;
+    }
     const es = new EventSource('api/events');
     es.onopen = () => { connected = true; renderStatus(); };
     es.onerror = () => { connected = false; renderStatus(); };
     es.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
       offset = msg.serverNow - Date.now();
-      if (pushTimer && msg.state.rev <= state.rev) return; // our own pending edit is newer
-      state = S.sanitizeState(msg.state);
-      renderAll(false);
+      applyRemote(msg.state);
     };
   }
 
@@ -86,7 +127,8 @@
   }
   function renderStatus() {
     const el = $('#st-server');
-    el.textContent = connected ? 'Server: live' : 'Server: offline';
+    const what = HOSTED ? 'Database' : 'Server';
+    el.textContent = `${what}: ${connected ? 'live' : 'offline'}`;
     el.className = 'pill ' + (connected ? 'ok' : 'bad');
   }
   function renderHeader() { $('#hdr-title').textContent = state.settings.title || 'Screwball Scramble'; document.title = `${state.settings.title} — AB LIVE`; }
@@ -169,12 +211,13 @@
   }
 
   async function renderUrls() {
-    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-    const rows = [['vMix JSON (this PC)', base + 'output.json'], ['Nested JSON', base + 'data.json']];
-    try {
-      const info = await (await fetch('api/info')).json();
-      for (const ip of info.addresses) rows.push([`vMix JSON (LAN ${ip})`, `http://${ip}:${info.port}/output.json`]);
-    } catch { /* offline */ }
+    const rows = [[HOSTED ? 'vMix JSON' : 'vMix JSON (this PC)', feedUrl('output')], ['Nested JSON', feedUrl('data')]];
+    if (!HOSTED) {
+      try {
+        const info = await (await fetch('api/info')).json();
+        for (const ip of info.addresses) rows.push([`vMix JSON (LAN ${ip})`, `http://${ip}:${info.port}/output.json`]);
+      } catch { /* offline */ }
+    }
     $('#urls').innerHTML = rows.map(([k, u]) => `<div class="url"><span class="k">${esc(k)}</span><code>${esc(u)}</code><button class="small" data-copy="${esc(u)}">Copy</button></div>`).join('');
   }
 
@@ -266,7 +309,10 @@
   let toastT; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
 
   // ---------------------------------------------------------------- go
+  $('#open-json').href = feedUrl('output');
+  document.querySelectorAll('.local-only').forEach((el) => (el.hidden = HOSTED));
+  document.querySelectorAll('.hosted-only').forEach((el) => (el.hidden = !HOSTED));
   renderAll(false); renderStatus(); connect();
   setInterval(() => { if (state.timer.running) renderClock(); }, 33);
-  setInterval(() => { if (state.timer.running) renderJSON(); }, 500);
+  setInterval(() => { if (state.timer.running) { renderJSON(); pushClock(); } }, 500);
 })();

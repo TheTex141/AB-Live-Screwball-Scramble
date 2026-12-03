@@ -78,7 +78,7 @@
     <!-- ================= VMIX ================= -->
     <section id="tab-vmix" class="tab">
       <h2>vMix data source</h2>
-      <p class="lead">vMix pulls the live JSON straight from this server. Every row is one leaderboard slot; the current-player fields sit alongside, just like the OUTPUT sheet in the spreadsheet.</p>
+      <p class="lead">vMix pulls the live JSON straight from the feed URL below. Every row is one leaderboard slot; the current-player fields sit alongside, just like the OUTPUT sheet in the spreadsheet.</p>
       <div class="card">
         <h3>Feed URLs</h3>
         <div id="urls"></div>
@@ -86,10 +86,10 @@
       <div class="card">
         <h3>Set it up in vMix</h3>
         <ol class="steps">
-          <li>Settings → <b>Data Sources</b> → <b>Add</b> → <b>JSON</b>. <span>Paste the <code>output.json</code> URL above. Use the LAN address if vMix runs on another PC.</span></li>
+          <li>Settings → <b>Data Sources</b> → <b>Add</b> → <b>JSON</b>. <span>Paste the <code>output.json</code> URL above.<span class="local-only"> Use the LAN address if vMix runs on another PC.</span><span class="hosted-only"> vMix needs internet access to reach it.</span></span></li>
           <li>Set <b>Data Path</b> to <code>$</code> (the root array) and the refresh to <b>1 second</b>. <span>Or tick “Auto Refresh” for the shortest interval your vMix allows.</span></li>
           <li>Open your GT title → <b>Data Source</b>, bind each text field to a column. <span>Leaderboard slot N = row N. Current player name / clock / best = row 1. Attempts 1–3 = <code>C_TIME</code> rows 1–3.</span></li>
-          <li>Prefer a file? <span>The same JSON is also written to <code>data/output.json</code> next to the server on every change.</span></li>
+          <li class="local-only">Prefer a file? <span>The same JSON is also written to <code>data/output.json</code> next to the server on every change.</span></li>
         </ol>
       </div>
       <div class="card">
@@ -141,6 +141,7 @@
   </aside>
 </div>
 <div id="toast"></div>
+<script src="config.js"></script>
 <script src="scramble.js"></script>
 <script src="app.js"></script>
 </body>

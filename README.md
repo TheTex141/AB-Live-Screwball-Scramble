@@ -4,7 +4,25 @@ A live leaderboard controller for Screwball Scramble, in the AB LIVE design. It 
 
 ![Controller](docs/screenshot.png)
 
-## Run it
+## Online: scramble.blkmktprod.com
+
+The controller is a web page on GitHub Pages. Anyone with the link can run the show from any browser, and every open copy stays in sync. Live data is kept in a Firebase Realtime Database (in the AB Live Timesheets Firebase project), which is also where vMix reads the feed:
+
+```
+<databaseURL>/scramble/output.json   ← vMix (flat rows, see columns below)
+<databaseURL>/scramble/data.json     ← nested JSON for overlays / Companion
+```
+
+The exact URLs are listed on the page's **vMix** tab.
+
+**One-time setup**
+1. **Firebase:** open the *AB Live Timesheets* project → **Build → Realtime Database → Create database**. Pick **europe-west1 (Belgium)** and start in **locked mode**. On the **Rules** tab, paste in `database.rules.json` and **Publish**. Copy the database URL from the top of the **Data** tab into `public/config.js` → `databaseURL`.
+2. **DNS (wherever blkmktprod.com is managed):** add a `CNAME` record with host `scramble` pointing to `thetex141.github.io`.
+3. Every push to `main` redeploys the site (Actions → *Deploy site*).
+
+The rules let anyone read or write the `scramble` branch of the database and nothing else, which matches the "anyone with the link" setup. The Timesheets data in Firestore isn't affected.
+
+## Run it locally (offline fallback)
 
 You need [Node.js](https://nodejs.org) 16 or newer. There is nothing to install: the app has no dependencies.
 
@@ -12,7 +30,7 @@ You need [Node.js](https://nodejs.org) 16 or newer. There is nothing to install:
 |---|---|---|
 | double-click `start.bat` | double-click `start.command` | `node server.js` |
 
-The control panel opens at **http://localhost:8088**. To use another port, run `PORT=9000 node server.js`.
+The control panel opens at **http://localhost:8088**. In this mode the page uses the local server instead of Firebase, so it works with no internet connection. To use another port, run `PORT=9000 node server.js`.
 
 Any phone, tablet or laptop on the same network can open `http://<this-pc-ip>:8088/` as a second controller. All controllers stay in sync.
 

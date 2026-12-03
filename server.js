@@ -104,6 +104,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/info') return json(res, { port: PORT, addresses: lanAddresses(), clients: clients.size });
 
+  // --- the local server is its own backend, so never point the page at the hosted database
+  if (p === '/config.js') return send(res, 200, 'window.SCRAMBLE_CONFIG = { databaseURL: "" };', 'text/javascript');
+
   // --- static
   let file = path.normalize(path.join(PUBLIC, p === '/' ? 'index.html' : decodeURIComponent(p)));
   if (!file.startsWith(PUBLIC)) return send(res, 403, 'Forbidden', 'text/plain');
