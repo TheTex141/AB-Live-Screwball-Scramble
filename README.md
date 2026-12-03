@@ -9,8 +9,8 @@ A live leaderboard controller for Screwball Scramble, in the AB LIVE design. It 
 The controller is a web page on GitHub Pages. Anyone with the link can run the show from any browser, and every open copy stays in sync. Live data is kept in a Firebase Realtime Database (in the AB Live Timesheets Firebase project), which is also where vMix reads the feed:
 
 ```
-https://ab-live-timesheets-default-rtdb.europe-west1.firebasedatabase.app/scramble/output.json   ← vMix (flat rows, see columns below)
-https://ab-live-timesheets-default-rtdb.europe-west1.firebasedatabase.app/scramble/data.json     ← nested JSON for overlays / Companion
+https://ablive-scramble-feed.rexbloch.workers.dev/output.json   ← vMix (flat rows, columns in order — see below)
+https://ablive-scramble-feed.rexbloch.workers.dev/data.json     ← nested JSON for overlays / Companion
 ```
 
 The exact URLs are listed on the page's **vMix** tab.
@@ -45,7 +45,7 @@ The server also writes the same JSON to `data/output.json` on every change, so v
 
 ### Columns in `output.json`
 
-The output is a fixed-length array (the larger of leaderboard rows and feed attempts; 10 by default), so empty slots clear in vMix. The leaderboard columns come first, in the order position, time, name, and are sorted fastest first. They're numbered (`1_`, `2_`, `3_`) because Firebase always returns fields in alphabetical order, and the numbers keep them first.
+The output is a fixed-length array (the larger of leaderboard rows and feed attempts; 10 by default), so empty slots clear in vMix. The leaderboard columns come first, in the order position, time, name, and are sorted fastest first. Firebase always returns fields in alphabetical order, so vMix reads the feed through a small Cloudflare Worker that puts the columns back in order (see `worker/`).
 
 | Column | Rows | Meaning |
 |---|---|---|
