@@ -18,7 +18,10 @@
   const DB = (CFG.databaseURL || '').replace(/\/+$/, '');
   const PATHKEY = (CFG.path || 'scramble').replace(/[^a-zA-Z0-9_-]/g, '');
   const HOSTED = !!DB;
-  const feedUrl = (name) => HOSTED ? `${DB}/${PATHKEY}/${name}.json` : new URL(name + '.json', location.href).href;
+  const FEED = (CFG.feedURL || '').replace(/\/+$/, '');
+  const feedUrl = (name) => !HOSTED ? new URL(name + '.json', location.href).href
+    : FEED ? `${FEED}/${name}.json`            // Cloudflare Worker: exact column names, in order
+    : `${DB}/${PATHKEY}/${name}.json`;         // straight from Firebase (columns alphabetical)
 
   let pushTimer = null;
   function commit(immediate) {
@@ -35,7 +38,7 @@
       if (HOSTED) {
         state.rev = (state.rev || 0) + 1;
         const t = Date.now();
-        const r = await fetch(`${DB}/${PATHKEY}.json`, { method: 'PUT', body: JSON.stringify({ state, output: S.buildOutput(state, t), data: S.buildFull(state, t) }) });
+        const r = await fetch(`${DB}/${PATHKEY}.json`, { method: 'PUT', body: JSON.stringify({ state, output: S.buildOutput(state, t), table: S.buildTable(S.buildOutput(state, t)), data: S.buildFull(state, t) }) });
         if (!r.ok) throw new Error(r.status);
       } else {
         const r = await fetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
@@ -49,12 +52,12 @@
   async function pushClockNow() {
     if (!state.timer.running || pushTimer) return;
     const t = Date.now();
-    try { await fetch(`${DB}/${PATHKEY}.json`, { method: 'PATCH', body: JSON.stringify({ output: S.buildOutput(state, t), data: S.buildFull(state, t) }) }); } catch { /* next tick */ }
+    try { await fetch(`${DB}/${PATHKEY}.json`, { method: 'PATCH', body: JSON.stringify({ output: S.buildOutput(state, t), table: S.buildTable(S.buildOutput(state, t)), data: S.buildFull(state, t) }) }); } catch { /* next tick */ }
   }
   let refreshedFeed = false;
   async function refreshFeed() {
     const t = Date.now();
-    try { await fetch(`${DB}/${PATHKEY}.json`, { method: 'PATCH', body: JSON.stringify({ state, output: S.buildOutput(state, t), data: S.buildFull(state, t) }) }); } catch { /* next save will do it */ }
+    try { await fetch(`${DB}/${PATHKEY}.json`, { method: 'PATCH', body: JSON.stringify({ state, output: S.buildOutput(state, t), table: S.buildTable(S.buildOutput(state, t)), data: S.buildFull(state, t) }) }); } catch { /* next save will do it */ }
   }
   function applyRemote(remote) {
     if (!remote) return;

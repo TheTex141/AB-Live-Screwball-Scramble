@@ -5,4 +5,7 @@
 window.SCRAMBLE_CONFIG = {
   databaseURL: 'https://ab-live-timesheets-default-rtdb.europe-west1.firebasedatabase.app',
   path: 'scramble',
+  // feedURL: the Cloudflare Worker that serves the vMix feed with the columns in order (worker/README.md).
+  // vMix reads <feedURL>/output.json. Leave empty to give vMix the Firebase URL instead.
+  feedURL: '',
 };

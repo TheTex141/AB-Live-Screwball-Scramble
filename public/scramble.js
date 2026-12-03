@@ -155,7 +155,9 @@
   // ---------------------------------------------------------------- outputs
   /**
    * Flat rows for vMix — same columns as the spreadsheet's OUTPUT sheet
-   * (1_LB_POS, 2_LB_TIME, 3_LB_NAME first — numbered so Firebase, which stores keys alphabetically, keeps them first and in this order — then C_NAME, C_TIME and extras).
+   * (LB_Position, LB_BestTime, LB_Name first, then C_NAME, C_TIME and extras).
+   * Firebase sorts object keys alphabetically, so the hosted version also stores buildTable()'s
+   * column-ordered form, which the Cloudflare Worker (worker/feed-worker.js) turns back into rows.
    * Row count is fixed (Leaderboard rows setting) so empty slots clear in vMix.
    */
   function buildOutput(state, now) {
@@ -173,9 +175,9 @@
       const r = i < settings.lbRows ? rank[i] : null;
       const row = {
         // leaderboard columns first, in this order: position, time, name
-        '1_LB_POS': r && r.rank ? ordinal(r.rank) : r ? '-' : '',
-        '2_LB_TIME': r ? formatTime(r.best, settings) : '',
-        '3_LB_NAME': r ? r.p.name : '',
+        LB_Position: r && r.rank ? ordinal(r.rank) : r ? '-' : '',
+        LB_BestTime: r ? formatTime(r.best, settings) : '',
+        LB_Name: r ? r.p.name : '',
         C_NAME: i === 0 && cur ? cur.name : '',
         C_TIME: top[i] ? formatTime(top[i].t, settings) : '',
         C_ATTEMPT: top[i] ? String(top[i].i + 1) : '',
@@ -197,6 +199,12 @@
       rows.push(row);
     }
     return rows;
+  }
+
+  /** Column-ordered form of buildOutput() — arrays keep their order in Firebase, objects don't. */
+  function buildTable(rows) {
+    const columns = rows.length ? Object.keys(rows[0]) : [];
+    return { columns, rows: rows.map((r) => columns.map((c) => r[c] ?? '')) };
   }
 
   /** Structured feed for anything that prefers nested JSON (HTML overlays, Companion, etc.). */
@@ -225,5 +233,5 @@
     };
   }
 
-  return { DNF, MAX_ATTEMPTS, MAX_SHOWN, topAttempts, attemptCount, lastAttempt, uid, defaultState, sanitizeState, parseTime, formatTime, bestOf, ranking, ordinal, clockMs, currentPlayer, nextPlayer, buildOutput, buildFull };
+  return { DNF, MAX_ATTEMPTS, MAX_SHOWN, topAttempts, attemptCount, lastAttempt, uid, defaultState, sanitizeState, parseTime, formatTime, bestOf, ranking, ordinal, clockMs, currentPlayer, nextPlayer, buildOutput, buildTable, buildFull };
 });
