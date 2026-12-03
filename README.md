@@ -49,9 +49,9 @@ The output is a fixed-length array (the larger of leaderboard rows and feed atte
 
 | Column | Rows | Meaning |
 |---|---|---|
-| `1_LB_POS` | 1…N | Position (`1st`, `2nd`…). Tied times share a position. DNF shows `-` |
-| `2_LB_TIME` | 1…N | That player's best time, or `DNF` |
-| `3_LB_NAME` | 1…N | Player name in that slot |
+| `LB_Position` | 1…N | Position (`1st`, `2nd`…). Tied times share a position. DNF shows `-` |
+| `LB_BestTime` | 1…N | That player's best time, or `DNF` |
+| `LB_Name` | 1…N | Player name in that slot |
 | `C_NAME` | 1 | Current player |
 | `C_TIME` | 1…N | Current player's best attempts, fastest first (then DNFs). N is set in **Settings → Attempts in vMix feed** (default 5; 0 = every attempt) |
 | `C_ATTEMPT` | 1…N | Which attempt number each of those was |
