@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="assets/app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=JetBrains+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/brand.css?v=7">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="assets/brand.css?v=9">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <header>
@@ -34,6 +34,7 @@
   <main>
     <!-- ================= SHOW ================= -->
     <section id="tab-show" class="tab on">
+      <div class="show-top">
       <div class="card current">
         <div class="cur-head">
           <div>
@@ -58,6 +59,12 @@
           </div>
           <p class="hint" id="cur-hint">Every stop (or DNF) adds a new attempt — as many as they like — until you press Done or Next player. Only the best are shown.</p>
         </div>
+      </div>
+
+      <div class="card lb-card">
+        <div class="lb-head"><span class="preview-head">Leaderboard <span class="dim" id="lb-count"></span></span><a class="small-link" id="open-json" href="output.json" target="_blank">output.json ↗</a></div>
+        <div class="lb-scroll"><div class="lb" id="lb"></div></div>
+      </div>
       </div>
 
       <div class="card">
@@ -136,16 +143,10 @@
     </section>
   </main>
 
-  <aside>
-    <div class="preview-head">Leaderboard <span class="dim" id="lb-count"></span></div>
-    <div class="lb" id="lb"></div>
-    <div class="preview-head json-head">output.json <a class="small-link" id="open-json" href="output.json" target="_blank">open ↗</a></div>
-    <pre class="log json" id="json-preview"></pre>
-  </aside>
 </div>
 <div id="toast"></div>
-<script src="config.js?v=7"></script>
-<script src="scramble.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=9"></script>
+<script src="scramble.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

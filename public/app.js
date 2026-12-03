@@ -125,7 +125,7 @@
 
   // ---------------------------------------------------------------- render
   function renderAll(local) {
-    renderHeader(); renderCurrent(); renderLeaderboard(); renderJSON(); renderSettings();
+    renderHeader(); renderCurrent(); renderLeaderboard(); renderSettings();
     const ae = document.activeElement;
     if (ae && ae.closest && ae.closest('#players-body')) { if (!local) tableDirty = true; refreshTableDecor(); }
     else renderTable();
@@ -212,7 +212,6 @@
         <div class="p">${r.rank || '–'}</div><div class="n">${esc(r.p.name)}</div><div class="t">${esc(S.formatTime(r.best, state.settings)) || '—'}</div>
       </div>`).join('') : '<div class="empty">No times yet</div>';
   }
-  function renderJSON() { $('#json-preview').textContent = JSON.stringify(S.buildOutput(state, now()), null, 2); }
 
   function renderSettings() {
     const st = state.settings;
@@ -361,5 +360,5 @@
   document.querySelectorAll('.hosted-only').forEach((el) => (el.hidden = !HOSTED));
   renderAll(false); renderStatus(); connect();
   setInterval(() => { if (state.timer.running) renderClock(); }, 33);
-  setInterval(() => { if (state.timer.running) { renderJSON(); pushClock(); } }, 500);
+  setInterval(() => { if (state.timer.running) pushClock(); }, 500);
 })();

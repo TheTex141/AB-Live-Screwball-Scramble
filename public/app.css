@@ -17,7 +17,7 @@ header { display: flex; align-items: center; gap: 20px; padding: 12px 20px; bord
 .pill.bad::before { background: var(--bad); }
 
 /* ---------- shell: tab rail · content · leaderboard/JSON */
-.wrap { flex: 1; display: grid; grid-template-columns: 180px minmax(0, 1fr) 420px; min-height: 0; }
+.wrap { flex: 1; display: grid; grid-template-columns: 180px minmax(0, 1fr); min-height: 0; }
 nav { border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; background: rgba(8, 10, 14, .55); }
 nav::before { content: 'Control'; font: 600 10px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin: 4px 10px 10px; }
 nav button { text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: var(--r); color: var(--muted); font-weight: 500; font-size: 14px; }
@@ -131,7 +131,7 @@ ol.steps li { margin-bottom: 10px; color: var(--text); }
 ol.steps li::marker { font: 700 14px var(--display); color: var(--accent); }
 ol.steps li span { color: var(--dim); display: block; }
 
-@media (max-width: 1300px) { .wrap { grid-template-columns: 160px minmax(0, 1fr) 340px; } .clock { font-size: 48px; } .cur-name { font-size: 36px; } }
+@media (max-width: 1300px) { .wrap { grid-template-columns: 160px minmax(0, 1fr); } .show-top { grid-template-columns: minmax(0, 1fr) 340px; } .clock { font-size: 48px; } .cur-name { font-size: 36px; } }
 @media (max-width: 1050px) {
   .wrap { display: flex; flex-direction: column; overflow: auto; }
   nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 8px; flex: none; }
@@ -151,3 +151,18 @@ table.players td.tries { font: 600 13px var(--mono); color: var(--muted); text-a
 th.num { text-align: center; }
 table.players td input[data-k=name] { min-width: 130px; }
 table.players td.t input { min-width: 74px; }
+
+/* ---------- Show tab: current player + leaderboard side by side, players table full width below */
+#tab-show { max-width: none; }
+.show-top { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 14px; align-items: stretch; margin-bottom: 14px; }
+.show-top > .card { margin-bottom: 0; }
+.lb-card { display: flex; flex-direction: column; min-height: 0; padding: 14px; }
+.lb-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.lb-head .small-link { font: 600 10px var(--mono); }
+/* the list is taken out of flow so the leaderboard never makes the row taller than the current player box */
+.lb-scroll { position: relative; flex: 1; min-height: 120px; }
+.lb-scroll > .lb { position: absolute; inset: 0; overflow-y: auto; padding-right: 2px; }
+@media (max-width: 1050px) { .show-top { grid-template-columns: 1fr; } .lb-scroll { min-height: 0; } .lb-scroll > .lb { position: static; max-height: 360px; } }
+.lb .r { flex: none; }
+.lb-card .lb .r .p, .lb-card .lb .r .n { padding-top: 7px; padding-bottom: 6px; font-size: 17px; }
+.lb-card .lb .r .t { padding-top: 8px; padding-bottom: 6px; }
