@@ -82,8 +82,12 @@
 
   // ---------------------------------------------------------------- helpers
   const cur = () => S.currentPlayer(state);
-  const att = () => state.settings.attempts;
-  function nextEmptySlot(p) { for (let i = 0; i < att(); i++) if (p.times[i] == null) return i; return -1; }
+  // Attempts are unlimited: each stop / DNF adds a new one until the player is marked Done (or Next player).
+  function addAttempt(p, v) { p.times.push(v); return p.times.length; }
+  function blockedIfDone(p) {
+    if (p && p.done) { toast(`${p.name} is marked done — press Undo done to add more attempts`); return true; }
+    return false;
+  }
   function setTime(p, i, v) { while (p.times.length <= i) p.times.push(null); p.times[i] = v; }
 
   function startStop() {
@@ -92,12 +96,13 @@
       t.elapsed += now() - t.startedAt; t.running = false;
       const p = cur();
       if (p) {
-        const slot = nextEmptySlot(p);
-        if (slot >= 0) { setTime(p, slot, Math.floor(t.elapsed / 10) / 100); toast(`${p.name}: attempt ${slot + 1} = ${S.formatTime(p.times[slot], state.settings)}`); }
-        else toast('All attempts used — time not recorded');
+        const v = Math.floor(t.elapsed / 10) / 100;
+        const n = addAttempt(p, v);
+        toast(`${p.name}: attempt ${n} = ${S.formatTime(v, state.settings)}`);
       }
     } else {
       if (!cur()) return toast('Pick a current player first');
+      if (blockedIfDone(cur())) return;
       if (t.elapsed > 0) t.elapsed = 0; // each run starts from zero
       t.startedAt = now(); t.running = true;
     }
@@ -106,9 +111,9 @@
   function resetClock() { state.timer = { running: false, startedAt: 0, elapsed: 0 }; commit(true); }
   function dnf() {
     const p = cur(); if (!p) return toast('Pick a current player first');
-    const slot = nextEmptySlot(p); if (slot < 0) return toast('All attempts used');
+    if (blockedIfDone(p)) return;
     state.timer = { running: false, startedAt: 0, elapsed: 0 };
-    setTime(p, slot, S.DNF); commit(true);
+    const n = addAttempt(p, S.DNF); toast(`${p.name}: attempt ${n} = DNF`); commit(true);
   }
   function markDone() { const p = cur(); if (!p) return; p.done = !p.done; commit(true); }
   function nextUp() {
@@ -143,13 +148,14 @@
     else if (rank && rank.best === S.DNF) { pos.textContent = 'DNF'; pos.className = 'chip warn'; }
     else { pos.textContent = 'No result'; pos.className = 'chip off'; }
 
-    const best = p ? S.bestOf(p, st) : null;
-    const slot = p ? nextEmptySlot(p) : -1;
+    const top = p ? S.topAttempts(p, st.attempts) : [];
+    const total = p ? S.attemptCount(p) : 0;
     $('#cur-attempts').innerHTML = Array.from({ length: st.attempts }, (_, i) => {
-      const t = p ? p.times[i] : null;
-      const cls = ['attempt', typeof t === 'number' && t === best ? 'best' : '', t === S.DNF ? 'dnf' : '', i === slot ? 'next' : ''].join(' ');
-      return `<div class="${cls}"><div class="lbl"><span>Attempt ${i + 1}</span></div><div class="val">${esc(S.formatTime(t, st)) || '<span class="dim">—</span>'}</div></div>`;
+      const a = top[i];
+      const cls = ['attempt', a && i === 0 && typeof a.t === 'number' ? 'best' : '', a && a.t === S.DNF ? 'dnf' : '', !a && i === top.length ? 'next' : ''].join(' ');
+      return `<div class="${cls}"><div class="lbl"><span>${a ? `#${i + 1} · Attempt ${a.i + 1}` : `#${i + 1}`}</span></div><div class="val">${a ? esc(S.formatTime(a.t, st)) : '<span class="dim">—</span>'}</div></div>`;
     }).join('');
+    $('#cur-count').textContent = p ? `${total} attempt${total === 1 ? '' : 's'}${total > st.attempts ? ` · showing best ${st.attempts}` : ''}${p.done ? ' · done' : ''}` : '';
 
     const running = state.timer.running;
     const b = $('#btn-start'); b.innerHTML = running ? 'Stop <kbd>Space</kbd>' : 'Start <kbd>Space</kbd>';
@@ -168,13 +174,17 @@
   function renderTable() {
     tableDirty = false;
     const st = state.settings;
-    $('#players-head').innerHTML = `<th>On</th><th>#</th><th>Name</th>${Array.from({ length: st.attempts }, (_, i) => `<th>Attempt ${i + 1}</th>`).join('')}<th style="text-align:right">Best</th><th>Done</th><th></th>`;
+    $('#players-head').innerHTML = `<th>On</th><th>#</th><th>Name</th>${Array.from({ length: st.attempts }, (_, i) => `<th>Best ${i + 1}</th>`).join('')}<th>Add time</th><th class="num">Tries</th><th style="text-align:right">Best</th><th>Done</th><th></th>`;
     $('#players-body').innerHTML = state.players.map((p) => `
       <tr data-id="${p.id}">
         <td class="c"><input type="radio" name="cur" data-k="cur" ${p.id === state.currentId ? 'checked' : ''} title="Make current player"></td>
         <td class="rank"></td>
         <td><input type="text" data-k="name" value="${esc(p.name)}" placeholder="Name"></td>
-        ${Array.from({ length: st.attempts }, (_, i) => `<td class="t"><input type="text" data-k="t" data-i="${i}" value="${esc(S.formatTime(p.times[i] ?? null, st))}" placeholder="—"></td>`).join('')}
+        ${(() => { const top = S.topAttempts(p, st.attempts); return Array.from({ length: st.attempts }, (_, i) => top[i]
+          ? `<td class="t"><input type="text" data-k="t" data-i="${top[i].i}" value="${esc(S.formatTime(top[i].t, st))}" title="Attempt ${top[i].i + 1} — clear it to delete"></td>`
+          : '<td class="t"><input type="text" disabled placeholder="—"></td>').join(''); })()}
+        <td class="t add"><input type="text" data-k="add" placeholder="+ time"></td>
+        <td class="tries"></td>
         <td class="best"></td>
         <td class="c"><input type="checkbox" data-k="done" ${p.done ? 'checked' : ''}></td>
         <td class="x"><button data-k="del" title="Remove player">✕</button></td>
@@ -188,7 +198,8 @@
       const r = rank.find((x) => x.p.id === p.id);
       tr.classList.toggle('on', p.id === state.currentId); tr.classList.toggle('done', p.done);
       tr.querySelector('.rank').textContent = r && r.rank ? S.ordinal(r.rank) : '';
-      tr.querySelector('.best').textContent = S.formatTime(S.bestOf(p, state.settings), state.settings);
+      tr.querySelector('.best').textContent = S.formatTime(S.bestOf(p), state.settings);
+      tr.querySelector('.tries').textContent = S.attemptCount(p) || '';
       const radio = tr.querySelector('[data-k=cur]'); if (radio) radio.checked = p.id === state.currentId;
     }
   }
@@ -282,9 +293,23 @@
     const p = state.players.find((x) => x.id === tr.dataset.id); if (!p) return;
     if (el.dataset.k === 'cur') { state.currentId = p.id; state.timer = { running: false, startedAt: 0, elapsed: 0 }; commit(true); }
     if (el.dataset.k === 'done') { p.done = el.checked; commit(true); }
+    if (el.dataset.k === 'add' && el.value.trim()) { addFromCell(el); return; }
     if (el.dataset.k === 't' && !el.classList.contains('bad')) el.value = S.formatTime(p.times[+el.dataset.i] ?? null, state.settings);
   });
-  body.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+  body.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target.dataset.k === 'add') { addFromCell(e.target); return; }
+    e.target.blur();
+  });
+  function addFromCell(el) {
+    const tr = el.closest('tr'), p = state.players.find((x) => x.id === tr.dataset.id); if (!p) return;
+    const v = S.parseTime(el.value);
+    if (v === null) { el.classList.remove('bad'); return; }
+    if (v === undefined) { el.classList.add('bad'); return toast('Use 12.34, 1:02.5 or DNF'); }
+    el.classList.remove('bad'); el.value = '';
+    const n = addAttempt(p, v); toast(`${p.name}: attempt ${n} = ${S.formatTime(v, state.settings)}`);
+    commit(true); el.blur(); renderTable();
+  }
   body.addEventListener('focusout', () => setTimeout(() => {
     if (tableDirty && !(document.activeElement && document.activeElement.closest('#players-body'))) renderTable();
   }, 0));

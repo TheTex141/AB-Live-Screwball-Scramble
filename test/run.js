@@ -16,8 +16,25 @@ assert.deepStrictEqual(out.slice(0, 4).map((r) => [r.LB_POS, r.LB_NAME, r.LB_TIM
   [['1st', 'Player 1', '0:11.20'], ['1st', 'Player 3', '0:11.20'], ['3rd', 'Player 4', '1:05.43'], ['-', 'Player 2', 'DNF']]);
 assert.strictEqual(out[4].LB_NAME, '');
 assert.strictEqual(out[0].C_NAME, 'Player 1');
-assert.deepStrictEqual(out.slice(0, 3).map((r) => r.C_TIME), ['0:12.50', 'DNF', '0:11.20']);
+assert.deepStrictEqual(out.slice(0, 3).map((r) => r.C_TIME), ['0:11.20', '0:12.50', 'DNF']);
+assert.deepStrictEqual(out.slice(0, 3).map((r) => r.C_ATTEMPT), ['3', '1', '2']);
+assert.strictEqual(out[0].C_ATTEMPTS, '3');
+assert.strictEqual(out[0].C_LAST, '0:11.20');
 assert.strictEqual(out[0].C_BEST, '0:11.20');
 assert.strictEqual(out[0].C_POS, '1st');
 assert.strictEqual(out[0].NEXT_NAME, 'Player 2');
+
+// unlimited attempts, best 5 shown
+const u = S.defaultState(); const q = u.players[0]; u.currentId = q.id;
+q.times = [20, 15, S.DNF, 18, 30, 12, 25, 14, null, 40];
+const uo = S.buildOutput(u, Date.now());
+assert.deepStrictEqual(uo.slice(0, 6).map((r) => r.C_TIME), ['0:12.00', '0:14.00', '0:15.00', '0:18.00', '0:20.00', '']);
+assert.deepStrictEqual(uo.slice(0, 5).map((r) => r.C_ATTEMPT), ['6', '8', '2', '4', '1']);
+assert.strictEqual(uo[0].C_ATTEMPTS, '9');
+assert.strictEqual(uo[0].C_LAST, '0:40.00');
+assert.strictEqual(uo[0].LB_TIME, '0:12.00');
+// keeps more than 5 attempts through a save/load
+assert.strictEqual(S.sanitizeState(JSON.parse(JSON.stringify(u))).players[0].times.length, 10);
+// old saves (attempts per player = 3) switch to showing best 5
+assert.strictEqual(S.sanitizeState({ settings: { attempts: 3 }, players: [] }).settings.attempts, 5);
 console.log('All tests passed');

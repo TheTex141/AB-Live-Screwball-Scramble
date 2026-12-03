@@ -53,8 +53,9 @@ The output is a fixed-length array, one row per leaderboard slot (10 by default)
 | `LB_NAME` | 1…N | Player name in that slot |
 | `LB_TIME` | 1…N | That player's best time, or `DNF` |
 | `C_NAME` | 1 | Current player |
-| `C_TIME` | 1…attempts | Current player's attempt 1, 2, 3 |
-| `C_ATTEMPT` | 1…attempts | Attempt number label |
+| `C_TIME` | 1…5 | Current player's best attempts, fastest first (then DNFs) |
+| `C_ATTEMPT` | 1…5 | Which attempt number each of those was |
+| `C_ATTEMPTS`, `C_LAST` | 1 | How many attempts they've had, and their most recent time |
 | `C_BEST`, `C_POS` | 1 | Current player's best time and live position |
 | `C_CLOCK`, `C_RUNNING` | 1 | Stopwatch text and `TRUE`/`FALSE` (updated at the vMix refresh rate) |
 | `NEXT_NAME`, `TITLE` | 1 | Next player up and the event title |
@@ -64,18 +65,18 @@ The output is a fixed-length array, one row per leaderboard slot (10 by default)
 ## Running a show
 
 - Tick the **On** radio button to put a player on screen.
-- **Space** starts and stops the clock. Stopping the clock writes the time into the player's next empty attempt.
+- **Space** starts and stops the clock. Every stop adds a new attempt. There's no limit: attempts keep being added until you press **Done** or **Next player**. The page and the feed show each player's best 5 (fastest first), and their best time counts on the leaderboard.
 - **D** records a DNF, **R** resets the clock and **N** marks the current player done and moves to the next player.
-- You can type times directly into the table as `12.34`, `1:02.5` or `DNF`. Leave a cell blank for no attempt.
+- To add a time by hand, type it into the table's **Add time** box as `12.34`, `1:02.5` or `DNF`, then press Enter. You can edit any of the best times in place, or clear one to delete that attempt.
 - Ranking puts the fastest valid time first, then DNFs. Each player's best attempt counts.
-- **Settings** controls the number of attempts (1–5), leaderboard rows, the time format and decimals, and whether the leaderboard lists only players with a result or everyone. Settings also has backup and restore.
+- **Settings** controls how many best attempts are shown (1–5), leaderboard rows, the time format and decimals, and whether the leaderboard lists only players with a result or everyone. Settings also has backup and restore.
 
 State is saved to `data/state.json`, so a restart picks up where you left off.
 
 ## Changes from the spreadsheet
 
 - The spreadsheet's `HELPER` column sorted N/A (0) and DNF above real times. The controller ranks the fastest time first, then DNF, then players with no result.
-- `C_TIME` rows 1–3 now hold the current player's three attempts. The sheet had the 1/2/3 labels but only one times column.
+- Players can have any number of attempts. `C_TIME` rows 1–5 hold the current player's best five.
 - The stopwatch and the attempt slots are new.
 
 ## Tests

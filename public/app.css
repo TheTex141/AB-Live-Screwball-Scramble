@@ -142,3 +142,12 @@ ol.steps li span { color: var(--dim); display: block; }
   .status { display: none; }
 }
 [hidden] { display: none !important; }
+
+.attempts-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.attempts-head .dim { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+table.players td.t input:disabled { opacity: .35; }
+table.players td.add input { border-style: dashed; text-align: left; min-width: 90px; }
+table.players td.tries { font: 600 13px var(--mono); color: var(--muted); text-align: center; width: 50px; }
+th.num { text-align: center; }
+table.players td input[data-k=name] { min-width: 130px; }
+table.players td.t input { min-width: 74px; }
