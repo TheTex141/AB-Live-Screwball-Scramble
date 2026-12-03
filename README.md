@@ -9,14 +9,14 @@ A live leaderboard controller for Screwball Scramble, in the AB LIVE design. It 
 The controller is a web page on GitHub Pages. Anyone with the link can run the show from any browser, and every open copy stays in sync. Live data is kept in a Firebase Realtime Database (in the AB Live Timesheets Firebase project), which is also where vMix reads the feed:
 
 ```
-<databaseURL>/scramble/output.json   ← vMix (flat rows, see columns below)
-<databaseURL>/scramble/data.json     ← nested JSON for overlays / Companion
+https://ab-live-timesheets-default-rtdb.europe-west1.firebasedatabase.app/scramble/output.json   ← vMix (flat rows, see columns below)
+https://ab-live-timesheets-default-rtdb.europe-west1.firebasedatabase.app/scramble/data.json     ← nested JSON for overlays / Companion
 ```
 
 The exact URLs are listed on the page's **vMix** tab.
 
 **One-time setup**
-1. **Firebase:** open the *AB Live Timesheets* project → **Build → Realtime Database → Create database**. Pick **europe-west1 (Belgium)** and start in **locked mode**. On the **Rules** tab, paste in `database.rules.json` and **Publish**. Copy the database URL from the top of the **Data** tab into `public/config.js` → `databaseURL`.
+1. **Firebase:** open the *AB Live Timesheets* project → **Build → Realtime Database → Create database**. Pick **europe-west1 (Belgium)** and start in **locked mode**. On the **Rules** tab, paste in `database.rules.json` and **Publish**. The database URL is already set in `public/config.js`. *(Done 3 Dec 2026.)*
 2. **DNS (wherever blkmktprod.com is managed):** add a `CNAME` record with host `scramble` pointing to `thetex141.github.io`.
 3. Every push to `main` redeploys the site (Actions → *Deploy site*).
 
