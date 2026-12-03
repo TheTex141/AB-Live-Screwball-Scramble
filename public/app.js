@@ -229,7 +229,7 @@
       document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('on', s.id === 'tab-' + t.dataset.tab));
       if (t.dataset.tab === 'vmix') renderUrls();
     }
-    if (t.dataset.copy) { navigator.clipboard.writeText(t.dataset.copy).then(() => toast('Copied')); }
+    if (t.dataset.copy) copyText(t.dataset.copy, t);
     if (t.dataset.k === 'del') {
       const id = t.closest('tr').dataset.id, p = state.players.find((x) => x.id === id);
       if (p && (p.times.every((x) => x == null) || confirmBox(`Remove ${p.name} and their times?`))) {
@@ -304,6 +304,28 @@
     else if (e.key === 'd' || e.key === 'D') dnf();
     else if (e.key === 'n' || e.key === 'N') nextUp();
   });
+
+  // The Clipboard API only exists on https (or localhost); fall back to a hidden textarea + execCommand elsewhere.
+  async function copyText(text, btn) {
+    let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch { /* fall through */ }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+    }
+    if (ok) {
+      toast('Copied');
+      if (btn) { const old = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => (btn.textContent = old), 1500); }
+    } else {
+      // last resort: select the URL so it can be copied by hand
+      const code = btn && btn.parentElement.querySelector('code');
+      if (code) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+      toast('Press Ctrl/Cmd+C to copy');
+    }
+  }
 
   function confirmBox(msg) { return window.confirm(msg); }
   let toastT; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
