@@ -45,13 +45,13 @@ The server also writes the same JSON to `data/output.json` on every change, so v
 
 ### Columns in `output.json`
 
-The output is a fixed-length array (the larger of leaderboard rows and feed attempts; 10 by default), so empty slots clear in vMix. The leaderboard columns come first, in the order position, time, name. vMix binds by column name, so the order doesn't break existing bindings.
+The output is a fixed-length array (the larger of leaderboard rows and feed attempts; 10 by default), so empty slots clear in vMix. The leaderboard columns come first, in the order position, time, name, and are sorted fastest first. They're numbered (`1_`, `2_`, `3_`) because Firebase always returns fields in alphabetical order, and the numbers keep them first.
 
 | Column | Rows | Meaning |
 |---|---|---|
-| `LB_POS` | 1…N | Position (`1st`, `2nd`…). Tied times share a position. DNF shows `-` |
-| `LB_TIME` | 1…N | That player's best time, or `DNF` |
-| `LB_NAME` | 1…N | Player name in that slot |
+| `1_LB_POS` | 1…N | Position (`1st`, `2nd`…). Tied times share a position. DNF shows `-` |
+| `2_LB_TIME` | 1…N | That player's best time, or `DNF` |
+| `3_LB_NAME` | 1…N | Player name in that slot |
 | `C_NAME` | 1 | Current player |
 | `C_TIME` | 1…N | Current player's best attempts, fastest first (then DNFs). N is set in **Settings → Attempts in vMix feed** (default 5; 0 = every attempt) |
 | `C_ATTEMPT` | 1…N | Which attempt number each of those was |

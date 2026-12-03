@@ -12,9 +12,9 @@ assert.strictEqual(S.formatTime(65.432, st.settings), '1:05.43');
 assert.strictEqual(S.formatTime(9.5, st.settings), '0:09.50');
 const out = S.buildOutput(st, Date.now());
 assert.strictEqual(out.length, 10);
-assert.deepStrictEqual(out.slice(0, 4).map((r) => [r.LB_POS, r.LB_NAME, r.LB_TIME]),
+assert.deepStrictEqual(out.slice(0, 4).map((r) => [r['1_LB_POS'], r['3_LB_NAME'], r['2_LB_TIME']]),
   [['1st', 'Player 1', '0:11.20'], ['1st', 'Player 3', '0:11.20'], ['3rd', 'Player 4', '1:05.43'], ['-', 'Player 2', 'DNF']]);
-assert.strictEqual(out[4].LB_NAME, '');
+assert.strictEqual(out[4]['3_LB_NAME'], '');
 assert.strictEqual(out[0].C_NAME, 'Player 1');
 assert.deepStrictEqual(out.slice(0, 3).map((r) => r.C_TIME), ['0:11.20', '0:12.50', 'DNF']);
 assert.deepStrictEqual(out.slice(0, 3).map((r) => r.C_ATTEMPT), ['3', '1', '2']);
@@ -32,7 +32,7 @@ assert.deepStrictEqual(uo.slice(0, 6).map((r) => r.C_TIME), ['0:12.00', '0:14.00
 assert.deepStrictEqual(uo.slice(0, 5).map((r) => r.C_ATTEMPT), ['6', '8', '2', '4', '1']);
 assert.strictEqual(uo[0].C_ATTEMPTS, '9');
 assert.strictEqual(uo[0].C_LAST, '0:40.00');
-assert.strictEqual(uo[0].LB_TIME, '0:12.00');
+assert.strictEqual(uo[0]['2_LB_TIME'], '0:12.00');
 // keeps more than 5 attempts through a save/load
 assert.strictEqual(S.sanitizeState(JSON.parse(JSON.stringify(u))).players[0].times.length, 10);
 // old saves (attempts per player = 3) switch to showing best 5

@@ -51,6 +51,11 @@
     const t = Date.now();
     try { await fetch(`${DB}/${PATHKEY}.json`, { method: 'PATCH', body: JSON.stringify({ output: S.buildOutput(state, t), data: S.buildFull(state, t) }) }); } catch { /* next tick */ }
   }
+  let refreshedFeed = false;
+  async function refreshFeed() {
+    const t = Date.now();
+    try { await fetch(`${DB}/${PATHKEY}.json`, { method: 'PATCH', body: JSON.stringify({ state, output: S.buildOutput(state, t), data: S.buildFull(state, t) }) }); } catch { /* next save will do it */ }
+  }
   function applyRemote(remote) {
     if (!remote) return;
     if (pushTimer && (remote.rev || 0) <= state.rev) return; // our own pending edit is newer
@@ -64,7 +69,11 @@
       es.onerror = () => { connected = false; renderStatus(); };
       es.addEventListener('put', (ev) => {
         const { path, data } = JSON.parse(ev.data);
-        if (path === '/') { if (data) applyRemote(data); else push(); } // empty database → seed it
+        if (path === '/') {
+          if (data) applyRemote(data);
+          // first load: rewrite the feed (or seed an empty database) so vMix always gets this version's format
+          if (!refreshedFeed) { refreshedFeed = true; enqueue(refreshFeed); }
+        }
       });
       es.addEventListener('patch', () => { es.close(); setTimeout(connect, 100); });
       es.addEventListener('cancel', () => { connected = false; renderStatus(); toast('Database refused access — check the rules'); });

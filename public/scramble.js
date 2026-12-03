@@ -155,7 +155,7 @@
   // ---------------------------------------------------------------- outputs
   /**
    * Flat rows for vMix — same columns as the spreadsheet's OUTPUT sheet
-   * (LB_POS, LB_NAME, LB_TIME, C_NAME, C_TIME) plus a few extras.
+   * (1_LB_POS, 2_LB_TIME, 3_LB_NAME first — numbered so Firebase, which stores keys alphabetically, keeps them first and in this order — then C_NAME, C_TIME and extras).
    * Row count is fixed (Leaderboard rows setting) so empty slots clear in vMix.
    */
   function buildOutput(state, now) {
@@ -173,9 +173,9 @@
       const r = i < settings.lbRows ? rank[i] : null;
       const row = {
         // leaderboard columns first, in this order: position, time, name
-        LB_POS: r && r.rank ? ordinal(r.rank) : r ? '-' : '',
-        LB_TIME: r ? formatTime(r.best, settings) : '',
-        LB_NAME: r ? r.p.name : '',
+        '1_LB_POS': r && r.rank ? ordinal(r.rank) : r ? '-' : '',
+        '2_LB_TIME': r ? formatTime(r.best, settings) : '',
+        '3_LB_NAME': r ? r.p.name : '',
         C_NAME: i === 0 && cur ? cur.name : '',
         C_TIME: top[i] ? formatTime(top[i].t, settings) : '',
         C_ATTEMPT: top[i] ? String(top[i].i + 1) : '',
