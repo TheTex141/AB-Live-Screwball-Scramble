@@ -1,0 +1,272 @@
+/* Screwball Scramble controller — UI. State lives on the server; every change is PUT back and fanned out over SSE. */
+(() => {
+  'use strict';
+  const S = window.Scramble;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  let state = S.defaultState();
+  let offset = 0;            // server clock − local clock
+  let connected = false;
+  let tableDirty = false;    // a remote update arrived while the operator was typing in the table
+  const now = () => Date.now() + offset;
+
+  // ---------------------------------------------------------------- server sync
+  let pushTimer = null;
+  function commit(immediate) {
+    renderAll(true);
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(push, immediate ? 0 : 250);
+  }
+  async function push() {
+    pushTimer = null;
+    try {
+      const r = await fetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
+      const j = await r.json();
+      if (j.ok) state.rev = j.rev;
+    } catch { toast('Could not reach the server'); }
+  }
+  function connect() {
+    const es = new EventSource('api/events');
+    es.onopen = () => { connected = true; renderStatus(); };
+    es.onerror = () => { connected = false; renderStatus(); };
+    es.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      offset = msg.serverNow - Date.now();
+      if (pushTimer && msg.state.rev <= state.rev) return; // our own pending edit is newer
+      state = S.sanitizeState(msg.state);
+      renderAll(false);
+    };
+  }
+
+  // ---------------------------------------------------------------- helpers
+  const cur = () => S.currentPlayer(state);
+  const att = () => state.settings.attempts;
+  function nextEmptySlot(p) { for (let i = 0; i < att(); i++) if (p.times[i] == null) return i; return -1; }
+  function setTime(p, i, v) { while (p.times.length <= i) p.times.push(null); p.times[i] = v; }
+
+  function startStop() {
+    const t = state.timer;
+    if (t.running) {
+      t.elapsed += now() - t.startedAt; t.running = false;
+      const p = cur();
+      if (p) {
+        const slot = nextEmptySlot(p);
+        if (slot >= 0) { setTime(p, slot, Math.floor(t.elapsed / 10) / 100); toast(`${p.name}: attempt ${slot + 1} = ${S.formatTime(p.times[slot], state.settings)}`); }
+        else toast('All attempts used — time not recorded');
+      }
+    } else {
+      if (!cur()) return toast('Pick a current player first');
+      if (t.elapsed > 0) t.elapsed = 0; // each run starts from zero
+      t.startedAt = now(); t.running = true;
+    }
+    commit(true);
+  }
+  function resetClock() { state.timer = { running: false, startedAt: 0, elapsed: 0 }; commit(true); }
+  function dnf() {
+    const p = cur(); if (!p) return toast('Pick a current player first');
+    const slot = nextEmptySlot(p); if (slot < 0) return toast('All attempts used');
+    state.timer = { running: false, startedAt: 0, elapsed: 0 };
+    setTime(p, slot, S.DNF); commit(true);
+  }
+  function markDone() { const p = cur(); if (!p) return; p.done = !p.done; commit(true); }
+  function nextUp() {
+    const n = S.nextPlayer(state);
+    const p = cur(); if (p && !state.timer.running && p.times.some((t) => t != null)) p.done = true;
+    if (!n) return toast('Everyone is done');
+    state.currentId = n.id; state.timer = { running: false, startedAt: 0, elapsed: 0 }; commit(true);
+  }
+
+  // ---------------------------------------------------------------- render
+  function renderAll(local) {
+    renderHeader(); renderCurrent(); renderLeaderboard(); renderJSON(); renderSettings();
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest('#players-body')) { if (!local) tableDirty = true; refreshTableDecor(); }
+    else renderTable();
+  }
+  function renderStatus() {
+    const el = $('#st-server');
+    el.textContent = connected ? 'Server: live' : 'Server: offline';
+    el.className = 'pill ' + (connected ? 'ok' : 'bad');
+  }
+  function renderHeader() { $('#hdr-title').textContent = state.settings.title || 'Screwball Scramble'; document.title = `${state.settings.title} — AB LIVE`; }
+
+  function renderCurrent() {
+    const p = cur(), st = state.settings;
+    const nm = $('#cur-name'); nm.textContent = p ? p.name || '(no name)' : 'No player selected'; nm.classList.toggle('empty', !p);
+    const n = S.nextPlayer(state); $('#next-name').textContent = n ? n.name : '—';
+    const rank = S.ranking(state).find((r) => p && r.p.id === p.id);
+    const pos = $('#cur-pos');
+    if (rank && rank.rank) { pos.textContent = `${S.ordinal(rank.rank)} place`; pos.className = 'chip ok'; }
+    else if (rank && rank.best === S.DNF) { pos.textContent = 'DNF'; pos.className = 'chip warn'; }
+    else { pos.textContent = 'No result'; pos.className = 'chip off'; }
+
+    const best = p ? S.bestOf(p, st) : null;
+    const slot = p ? nextEmptySlot(p) : -1;
+    $('#cur-attempts').innerHTML = Array.from({ length: st.attempts }, (_, i) => {
+      const t = p ? p.times[i] : null;
+      const cls = ['attempt', typeof t === 'number' && t === best ? 'best' : '', t === S.DNF ? 'dnf' : '', i === slot ? 'next' : ''].join(' ');
+      return `<div class="${cls}"><div class="lbl"><span>Attempt ${i + 1}</span></div><div class="val">${esc(S.formatTime(t, st)) || '<span class="dim">—</span>'}</div></div>`;
+    }).join('');
+
+    const running = state.timer.running;
+    const b = $('#btn-start'); b.innerHTML = running ? 'Stop <kbd>Space</kbd>' : 'Start <kbd>Space</kbd>';
+    b.classList.toggle('stop', running); b.classList.toggle('primary', !running);
+    $('#btn-done').textContent = p && p.done ? 'Undo done' : 'Done ✓';
+    ['#btn-start', '#btn-dnf', '#btn-done'].forEach((s) => ($(s).disabled = !p));
+    renderClock();
+  }
+  function renderClock() {
+    const running = state.timer.running;
+    $('#clock').textContent = S.formatTime(S.clockMs(state, now()) / 1000, { ...state.settings, format: 'mss' });
+    $('#clock').classList.toggle('running', running);
+    const tl = $('#clock-tally'); tl.textContent = running ? 'Running' : 'Stopped'; tl.classList.toggle('on', running);
+  }
+
+  function renderTable() {
+    tableDirty = false;
+    const st = state.settings;
+    $('#players-head').innerHTML = `<th>On</th><th>#</th><th>Name</th>${Array.from({ length: st.attempts }, (_, i) => `<th>Attempt ${i + 1}</th>`).join('')}<th style="text-align:right">Best</th><th>Done</th><th></th>`;
+    $('#players-body').innerHTML = state.players.map((p) => `
+      <tr data-id="${p.id}">
+        <td class="c"><input type="radio" name="cur" data-k="cur" ${p.id === state.currentId ? 'checked' : ''} title="Make current player"></td>
+        <td class="rank"></td>
+        <td><input type="text" data-k="name" value="${esc(p.name)}" placeholder="Name"></td>
+        ${Array.from({ length: st.attempts }, (_, i) => `<td class="t"><input type="text" data-k="t" data-i="${i}" value="${esc(S.formatTime(p.times[i] ?? null, st))}" placeholder="—"></td>`).join('')}
+        <td class="best"></td>
+        <td class="c"><input type="checkbox" data-k="done" ${p.done ? 'checked' : ''}></td>
+        <td class="x"><button data-k="del" title="Remove player">✕</button></td>
+      </tr>`).join('');
+    refreshTableDecor();
+  }
+  function refreshTableDecor() {
+    const rank = S.ranking(state);
+    for (const tr of document.querySelectorAll('#players-body tr')) {
+      const p = state.players.find((x) => x.id === tr.dataset.id); if (!p) continue;
+      const r = rank.find((x) => x.p.id === p.id);
+      tr.classList.toggle('on', p.id === state.currentId); tr.classList.toggle('done', p.done);
+      tr.querySelector('.rank').textContent = r && r.rank ? S.ordinal(r.rank) : '';
+      tr.querySelector('.best').textContent = S.formatTime(S.bestOf(p, state.settings), state.settings);
+      const radio = tr.querySelector('[data-k=cur]'); if (radio) radio.checked = p.id === state.currentId;
+    }
+  }
+
+  function renderLeaderboard() {
+    const rows = S.ranking(state).slice(0, state.settings.lbRows);
+    $('#lb-count').textContent = `${rows.length} shown`;
+    $('#lb').innerHTML = rows.length ? rows.map((r) => `
+      <div class="r ${r.p.id === state.currentId ? 'cur' : ''} ${r.best === S.DNF ? 'dnf' : ''}">
+        <div class="p">${r.rank || '–'}</div><div class="n">${esc(r.p.name)}</div><div class="t">${esc(S.formatTime(r.best, state.settings)) || '—'}</div>
+      </div>`).join('') : '<div class="empty">No times yet</div>';
+  }
+  function renderJSON() { $('#json-preview').textContent = JSON.stringify(S.buildOutput(state, now()), null, 2); }
+
+  function renderSettings() {
+    const st = state.settings;
+    for (const k of ['title', 'attempts', 'lbRows', 'lbShow', 'format', 'decimals']) {
+      const el = $('#set-' + k); if (el && document.activeElement !== el) el.value = st[k];
+    }
+  }
+
+  async function renderUrls() {
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const rows = [['vMix JSON (this PC)', base + 'output.json'], ['Nested JSON', base + 'data.json']];
+    try {
+      const info = await (await fetch('api/info')).json();
+      for (const ip of info.addresses) rows.push([`vMix JSON (LAN ${ip})`, `http://${ip}:${info.port}/output.json`]);
+    } catch { /* offline */ }
+    $('#urls').innerHTML = rows.map(([k, u]) => `<div class="url"><span class="k">${esc(k)}</span><code>${esc(u)}</code><button class="small" data-copy="${esc(u)}">Copy</button></div>`).join('');
+  }
+
+  // ---------------------------------------------------------------- events
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.tab) {
+      document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === t));
+      document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('on', s.id === 'tab-' + t.dataset.tab));
+      if (t.dataset.tab === 'vmix') renderUrls();
+    }
+    if (t.dataset.copy) { navigator.clipboard.writeText(t.dataset.copy).then(() => toast('Copied')); }
+    if (t.dataset.k === 'del') {
+      const id = t.closest('tr').dataset.id, p = state.players.find((x) => x.id === id);
+      if (p && (p.times.every((x) => x == null) || confirmBox(`Remove ${p.name} and their times?`))) {
+        state.players = state.players.filter((x) => x.id !== id);
+        if (state.currentId === id) state.currentId = null;
+        commit(true); renderTable();
+      }
+    }
+  });
+  $('#btn-start').onclick = startStop;
+  $('#btn-reset').onclick = resetClock;
+  $('#btn-dnf').onclick = dnf;
+  $('#btn-done').onclick = markDone;
+  $('#btn-next').onclick = nextUp;
+  $('#btn-add').onclick = () => { state.players.push({ id: S.uid(), name: `Player ${state.players.length + 1}`, times: [], done: false }); commit(true); renderTable(); };
+  $('#btn-clear-times').onclick = () => {
+    if (!confirmBox('Clear every time and done flag? Names stay.')) return;
+    state.players.forEach((p) => { p.times = []; p.done = false; }); state.timer = { running: false, startedAt: 0, elapsed: 0 };
+    commit(true); renderTable();
+  };
+  $('#btn-reset-all').onclick = () => {
+    if (!confirmBox('Reset everything? All names and times will be lost.')) return;
+    const rev = state.rev; state = S.defaultState(); state.rev = rev; commit(true); renderTable();
+  };
+  $('#btn-export').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+    a.download = `scramble-backup-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`; a.click();
+  };
+  $('#file-import').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const rev = state.rev; state = S.sanitizeState(JSON.parse(await f.text())); state.rev = rev; commit(true); renderTable(); toast('Backup restored'); }
+    catch { toast('That file is not a valid backup'); }
+    e.target.value = '';
+  };
+
+  const body = $('#players-body');
+  body.addEventListener('input', (e) => {
+    const el = e.target, tr = el.closest('tr'); if (!tr) return;
+    const p = state.players.find((x) => x.id === tr.dataset.id); if (!p) return;
+    if (el.dataset.k === 'name') { p.name = el.value; commit(); }
+    if (el.dataset.k === 't') {
+      const v = S.parseTime(el.value);
+      el.classList.toggle('bad', v === undefined);
+      if (v !== undefined) { setTime(p, +el.dataset.i, v); commit(); }
+    }
+  });
+  body.addEventListener('change', (e) => {
+    const el = e.target, tr = el.closest('tr'); if (!tr) return;
+    const p = state.players.find((x) => x.id === tr.dataset.id); if (!p) return;
+    if (el.dataset.k === 'cur') { state.currentId = p.id; state.timer = { running: false, startedAt: 0, elapsed: 0 }; commit(true); }
+    if (el.dataset.k === 'done') { p.done = el.checked; commit(true); }
+    if (el.dataset.k === 't' && !el.classList.contains('bad')) el.value = S.formatTime(p.times[+el.dataset.i] ?? null, state.settings);
+  });
+  body.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+  body.addEventListener('focusout', () => setTimeout(() => {
+    if (tableDirty && !(document.activeElement && document.activeElement.closest('#players-body'))) renderTable();
+  }, 0));
+
+  for (const k of ['title', 'attempts', 'lbRows', 'lbShow', 'format', 'decimals']) {
+    $('#set-' + k).addEventListener('input', (e) => {
+      const v = e.target.value;
+      state.settings[k] = ['attempts', 'lbRows', 'decimals'].includes(k) ? parseInt(v, 10) || state.settings[k] : v;
+      state = S.sanitizeState(state); commit(); renderTable();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') { e.preventDefault(); startStop(); }
+    else if (e.key === 'r' || e.key === 'R') resetClock();
+    else if (e.key === 'd' || e.key === 'D') dnf();
+    else if (e.key === 'n' || e.key === 'N') nextUp();
+  });
+
+  function confirmBox(msg) { return window.confirm(msg); }
+  let toastT; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+
+  // ---------------------------------------------------------------- go
+  renderAll(false); renderStatus(); connect();
+  setInterval(() => { if (state.timer.running) renderClock(); }, 33);
+  setInterval(() => { if (state.timer.running) renderJSON(); }, 500);
+})();

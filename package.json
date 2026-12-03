@@ -1,0 +1,11 @@
+{
+  "name": "ab-live-screwball-scramble",
+  "productName": "AB LIVE Screwball Scramble",
+  "version": "1.0.0",
+  "description": "AB LIVE Screwball Scramble controller — live leaderboard with a JSON feed for vMix",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/run.js" },
+  "engines": { "node": ">=16" },
+  "license": "UNLICENSED",
+  "private": true
+}

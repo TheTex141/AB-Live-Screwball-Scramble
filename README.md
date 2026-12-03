@@ -1,0 +1,67 @@
+# AB LIVE — Screwball Scramble Controller
+
+A live leaderboard controller for Screwball Scramble, in the AB LIVE design. It replaces the `Screwball_Scramble_Controller.xlsx` spreadsheet and serves a **live JSON feed that vMix reads as a Data Source**.
+
+![Controller](docs/screenshot.png)
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 16 or newer. There is nothing to install: the app has no dependencies.
+
+| Windows | Mac | Any |
+|---|---|---|
+| double-click `start.bat` | double-click `start.command` | `node server.js` |
+
+The control panel opens at **http://localhost:8088**. To use another port, run `PORT=9000 node server.js`.
+
+Any phone, tablet or laptop on the same network can open `http://<this-pc-ip>:8088/` as a second controller. All controllers stay in sync.
+
+## vMix
+
+1. In vMix, go to **Settings → Data Sources → Add → JSON**.
+2. Enter the URL `http://localhost:8088/output.json`. If vMix runs on a different PC from this server, use the LAN address shown in the console or on the vMix tab.
+3. Keep the data path at the root array and set the refresh interval to 1 second.
+4. In your GT title's **Data Source** bindings, bind each field to a column and row.
+
+The server also writes the same JSON to `data/output.json` on every change, so vMix can read it as a local file if you prefer.
+
+### Columns in `output.json`
+
+The output is a fixed-length array, one row per leaderboard slot (10 by default), so empty slots clear in vMix. The first five columns match the spreadsheet's `OUTPUT` sheet, so existing bindings keep working.
+
+| Column | Rows | Meaning |
+|---|---|---|
+| `LB_POS` | 1…N | Position (`1st`, `2nd`…). Tied times share a position. DNF shows `-` |
+| `LB_NAME` | 1…N | Player name in that slot |
+| `LB_TIME` | 1…N | That player's best time, or `DNF` |
+| `C_NAME` | 1 | Current player |
+| `C_TIME` | 1…attempts | Current player's attempt 1, 2, 3 |
+| `C_ATTEMPT` | 1…attempts | Attempt number label |
+| `C_BEST`, `C_POS` | 1 | Current player's best time and live position |
+| `C_CLOCK`, `C_RUNNING` | 1 | Stopwatch text and `TRUE`/`FALSE` (updated at the vMix refresh rate) |
+| `NEXT_NAME`, `TITLE` | 1 | Next player up and the event title |
+
+`/data.json` gives the same information as nested JSON (current, next, leaderboard, clock) for HTML overlays, Companion and similar tools.
+
+## Running a show
+
+- Tick the **On** radio button to put a player on screen.
+- **Space** starts and stops the clock. Stopping the clock writes the time into the player's next empty attempt.
+- **D** records a DNF, **R** resets the clock and **N** marks the current player done and moves to the next player.
+- You can type times directly into the table as `12.34`, `1:02.5` or `DNF`. Leave a cell blank for no attempt.
+- Ranking puts the fastest valid time first, then DNFs. Each player's best attempt counts.
+- **Settings** controls the number of attempts (1–5), leaderboard rows, the time format and decimals, and whether the leaderboard lists only players with a result or everyone. Settings also has backup and restore.
+
+State is saved to `data/state.json`, so a restart picks up where you left off.
+
+## Changes from the spreadsheet
+
+- The spreadsheet's `HELPER` column sorted N/A (0) and DNF above real times. The controller ranks the fastest time first, then DNF, then players with no result.
+- `C_TIME` rows 1–3 now hold the current player's three attempts. The sheet had the 1/2/3 labels but only one times column.
+- The stopwatch and the attempt slots are new.
+
+## Tests
+
+```
+node test/run.js
+```

@@ -1,0 +1,23 @@
+const assert = require('assert');
+const S = require('../public/scramble.js');
+const st = S.defaultState();
+const [a, b, c, d] = st.players;
+a.times = [12.5, S.DNF, 11.2]; b.times = [S.DNF]; c.times = [11.2]; d.times = [null, 65.432];
+st.currentId = a.id;
+assert.strictEqual(S.parseTime('1:02.35'), 62.35);
+assert.strictEqual(S.parseTime('dnf'), S.DNF);
+assert.strictEqual(S.parseTime(''), null);
+assert.strictEqual(S.parseTime('abc'), undefined);
+assert.strictEqual(S.formatTime(65.432, st.settings), '1:05.43');
+assert.strictEqual(S.formatTime(9.5, st.settings), '0:09.50');
+const out = S.buildOutput(st, Date.now());
+assert.strictEqual(out.length, 10);
+assert.deepStrictEqual(out.slice(0, 4).map((r) => [r.LB_POS, r.LB_NAME, r.LB_TIME]),
+  [['1st', 'Player 1', '0:11.20'], ['1st', 'Player 3', '0:11.20'], ['3rd', 'Player 4', '1:05.43'], ['-', 'Player 2', 'DNF']]);
+assert.strictEqual(out[4].LB_NAME, '');
+assert.strictEqual(out[0].C_NAME, 'Player 1');
+assert.deepStrictEqual(out.slice(0, 3).map((r) => r.C_TIME), ['0:12.50', 'DNF', '0:11.20']);
+assert.strictEqual(out[0].C_BEST, '0:11.20');
+assert.strictEqual(out[0].C_POS, '1st');
+assert.strictEqual(out[0].NEXT_NAME, 'Player 2');
+console.log('All tests passed');
